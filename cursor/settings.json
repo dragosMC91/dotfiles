@@ -85,6 +85,7 @@
     "cursor.composer.textSizeScale": 1.15,
     "claudeCode.preferredLocation": "panel",
     "window.autoDetectColorScheme": false,
+    "window.autoDetectHighContrast": false,
     "[yaml]": {
         "diffEditor.ignoreTrimWhitespace": false
     },

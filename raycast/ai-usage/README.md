@@ -24,7 +24,8 @@ weekly limit the account has, with its own `↻` only if it resets at a differen
   limits still work and the cost is simply omitted. For an npm install the scripts skip the
   Node wrapper and call the native binary shipped inside the package
   (`node_modules/@ccusage/ccusage-darwin-arm64/bin/ccusage`), so Node isn't needed at runtime.
-- Claude Code logged in (`claude` → `/login`). Codex CLI used at least once in the last 8 days.
+- Claude Code logged in (`claude` → `/login`). For live Codex limits, install the Codex CLI on
+  Raycast's `PATH` (for example via Homebrew) and sign in to ChatGPT with `codex login`.
 
 ## Install
 
@@ -54,29 +55,30 @@ the cache, and two schedulers would make the manual-refresh heuristic fire more 
 |---|---|---|
 | Change check | `find -newer` over `~/.claude/projects/**/*.jsonl` (~30 ms) | same over `~/.codex/sessions` |
 | Cost | only if logs changed / new day: `ccusage claude daily --since today` | only if logs changed / new day: `ccusage codex daily --since today` |
-| Limits | Anthropic `api/oauth/usage`, only if logs changed or last fetch > 15 min | newest `rate_limits` event Codex wrote to its local logs (no network) |
-| Credentials | Claude Code Keychain token, **read-only**; never refreshed or written; passed to curl via stdin | none |
-| Network | `api.anthropic.com` + LiteLLM price list (via ccusage, only on change) | LiteLLM price list (via ccusage, only on change) |
+| Limits | Anthropic `api/oauth/usage`, only if logs changed or last fetch > 15 min | `account/rateLimits/read` via Codex App Server on every refresh, with cached or local limits if the request fails |
+| Credentials | Claude Code Keychain token, **read-only**; never refreshed or written; passed to curl via stdin | Codex CLI manages its existing ChatGPT sign-in |
+| Network | `api.anthropic.com` + LiteLLM price list (via ccusage, only on change) | ChatGPT account limits + LiteLLM price list (via ccusage, only on change) |
 
-**Manual refresh:** press **Enter** on a row. Raycast re-runs the script; a run that comes 30 s – 4 min
-after the previous one is treated as manual and skips all throttles (recomputes cost, rescans logs,
-fetches Claude limits even during error back-off). Presses within 30 s of each other use the cheap path.
+**Manual refresh:** press **Enter** on a row. Raycast re-runs the script and requests live Codex
+limits. A run that comes 30 s to 4 min after the previous one also recomputes local cost and fetches
+Claude limits even during error backoff.
 
 Cache: `~/Library/Caches/ai-usage` (dir `0700`, files `0600`), derived numbers only, never tokens.
 One run at a time per script (lock dir); an overlapping run just repeats the last output.
 
-Measured on an M5 Pro: ~0.02–0.06 s CPU / 2 MB when nothing changed; ~0.2 s / 50–70 MB when it
-recomputes; the very first Codex run scans 8 days of logs (~0.8 s, once).
+The Codex App Server request has a 10-second timeout. If Codex has no saved limits and the request
+fails, the script scans the last 8 days of local logs for a snapshot.
 
 ## What the row can say
 
 | Output | Meaning |
 |---|---|
-| `5h reset` / `Fable reset` | the window's reset time has passed; real numbers return on the next fetch / Codex turn |
+| `5h reset` / `Fable reset` | the window's reset time has passed; updated numbers return on the next successful fetch |
 | `$12.30 (stale)` | today's cost couldn't be recomputed (ccusage failed); retried every refresh |
 | `· stale 25m` | Claude limits are older than 20 min (fetch failing or backing off) |
 | `· ⚠ HTTP 401` / `⚠ login expired…` / `⚠ not logged in` | last Claude fetch failed; retried after 15 min |
-| `· as of 2d ago` | newest Codex limit event is older than a day (Codex not used since) |
+| `· cached` | the live Codex limits request did not return data, so Raycast is showing the latest saved or local snapshot |
+| `· as of 2d ago` | the displayed Codex snapshot is older than a day |
 | `needs jq` / `unsafe cache dir` | missing dependency / cache path is a symlink or not yours |
 
 ## Settings
@@ -89,8 +91,8 @@ The Claude limits endpoint (`USAGE_URL`, `BETA_HEADER`, `USER_AGENT`) is undocum
 change; if the row shows `⚠ HTTP 4xx` after a Claude Code update, check those values.
 
 Environment overrides: `AI_USAGE_CCUSAGE` (path to ccusage; otherwise found via PATH, the newest
-nvm Node, or volta), `AI_USAGE_CACHE` (cache dir), `AI_USAGE_NO_FETCH=1` (never call the API;
-for testing), `AI_USAGE_COLOR=0` (plain-text bars; the Tinycast wrappers set this because a
+nvm Node, or volta), `AI_USAGE_CACHE` (cache dir), `AI_USAGE_NO_FETCH=1` (skip usage API requests),
+`AI_USAGE_COLOR=0` (plain-text bars; the Tinycast wrappers set this because a
 subtitle set through the extension API shows escape codes literally).
 
 ## Icons

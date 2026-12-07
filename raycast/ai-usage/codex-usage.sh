@@ -10,8 +10,7 @@
 #
 # Each refresh:
 #  - ~10 ms check whether any Codex session log changed since the last run.
-#  - Limits: newest rate-limit event Codex itself wrote to ~/.codex/sessions, scanning only
-#    the logs that changed. No network, no credentials.
+#  - Limits: account rate limits via Codex app-server, with local snapshots as a fallback.
 #  - Cost: only when logs changed / new day / last attempt failed -> `ccusage codex daily`
 #    for TODAY only (local logs + public LiteLLM price list).
 #  - Cache: ~/Library/Caches/ai-usage (0700 dir, 0600 files), derived numbers only.
@@ -44,9 +43,7 @@ fi
 trap 'rm -rf "$C/$NAME.lock"; rm -f "$C/$NAME".tmp.*' EXIT
 say() { printf '%s\n' "$1" >"$C/$NAME.last"; printf '%s\n' "$1"; }
 
-# Manual refresh = press Enter on the row (Raycast re-runs the script). A run arriving well
-# before the 5-min schedule (30 s – 4 min after the previous one) is treated as manual and
-# skips the throttles below. The 30 s floor keeps repeated presses from hammering anything.
+# A run 30 s to 4 min after the previous one also forces a local cost recompute.
 manual=""
 since=$(age "$C/$NAME.ran"); [ "$since" -ge 30 ] && [ "$since" -lt 240 ] && manual=1
 touch "$C/$NAME.ran"
@@ -103,8 +100,58 @@ if [ ! -f "$C/$NAME.stamp" ] || [ -n "$(find "$LOGS" -name '*.jsonl' -newer "$C/
   changed=1
 fi
 
-# ---- limits: newest valid event across changed logs + the cached one -----------
-if [ -n "$changed" ] || [ ! -s "$C/$NAME.limits.json" ]; then
+# ---- limits ------------------------------------------------------------------
+fetch_limits() {
+  perl -MIPC::Open2 -MJSON::PP -e '
+    my ($server, $from_server, $to_server, $reply);
+    eval {
+      local $SIG{ALRM} = sub { die "App server timed out\n" };
+      local $SIG{PIPE} = "IGNORE";
+      alarm 10;
+      $server = open2($from_server, $to_server, "codex", "app-server");
+      print {$to_server} qq({"method":"initialize","id":0,"params":{"clientInfo":{"name":"raycast-ai-usage","version":"1"}}}\n);
+      while (my $line = <$from_server>) {
+        my $message = decode_json($line);
+        my $id = $message->{id} // "";
+        if ($id eq "0") {
+          last unless $message->{result};
+          print {$to_server} qq({"method":"initialized"}\n);
+          print {$to_server} qq({"method":"account/rateLimits/read","id":1}\n);
+        } elsif ($id eq "1") {
+          $reply = $line;
+          last;
+        }
+      }
+      close $to_server;
+      close $from_server;
+      waitpid $server, 0;
+      undef $server;
+    };
+    alarm 0;
+    if ($server) {
+      kill "KILL", $server;
+      waitpid $server, 0;
+    }
+    print $reply if defined $reply;
+  ' 2>/dev/null | jq -ce '
+    def window: if . == null then null else
+        {used_percent: .usedPercent, window_minutes: .windowDurationMins, resets_at: .resetsAt}
+      end;
+    (.result.rateLimitsByLimitId.codex // (.result.rateLimits | select((.limitId // "codex") == "codex")))
+    | select(.primary.usedPercent != null or .secondary.usedPercent != null)
+    | {t: (now | todateiso8601), rl: {primary: (.primary | window), secondary: (.secondary | window)}}'
+}
+
+snapshot="" limits_note=""
+if [ -z "${AI_USAGE_NO_FETCH:-}" ]; then
+  if command -v codex >/dev/null; then snapshot=$(fetch_limits); fi
+  [ -z "$snapshot" ] && limits_note=" · cached"
+fi
+
+if [ -n "$snapshot" ]; then
+  tmp=$(mktemp "$C/$NAME.tmp.XXXXXX")
+  printf '%s\n' "$snapshot" >"$tmp" && mv -f "$tmp" "$C/$NAME.limits.json"
+elif [ -n "$changed" ] || [ ! -s "$C/$NAME.limits.json" ]; then
   if [ -f "$C/$NAME.stamp" ] && [ -s "$C/$NAME.limits.json" ]; then
     set -- -newer "$C/$NAME.stamp"
   else
@@ -156,4 +203,5 @@ lim=$(jq -r --argjson now "$now" "${BAR_ARGS[@]}" "$JQ_FMT$JQ_BAR"'
     + (if $now - $seen > 86400 then " · as of \(($now - $seen) / 86400 | floor)d ago" else "" end)' \
   "$C/$NAME.limits.json" 2>/dev/null)
 
+[ -n "$lim" ] && lim="$lim$limits_note"
 say "${cost}${lim:-no Codex limit data yet}"

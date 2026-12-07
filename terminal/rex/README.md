@@ -41,7 +41,7 @@ ln -s ~/Documents/dotfiles/terminal/rex/init.lua ~/.config/rex/init.lua
 | Keys | Action | What it does |
 | --- | --- | --- |
 | `ctrl+b g` | `lazygit` | Opens lazygit in a new tab, in the focused pane's directory. Same as `prefix g` in tmux. Needs `lazygit` installed. |
-| `ctrl+q` | `quote_clipboard` | Pastes the clipboard into the pane as a Markdown quote, `> ` on every line. Copy the text with `cmd+c` first. |
+| `ctrl+q` | `quote_clipboard` | Pastes the clipboard into the pane as a Markdown quote, `> ` on every line, starting on a new line. Copy the text with `cmd+c` first. |
 
 Both actions are also in the command palette (`shift+cmd+p`).
 

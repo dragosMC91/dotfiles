@@ -53,14 +53,20 @@ rex.action{
       lines[index] = line:sub(shared_indent + 1)
     end
 
-    -- One paste per line: agents collapse a larger paste into a placeholder.
-    for _, line in ipairs(lines) do
+    local function paste(text)
       local _, event_error = rex.call("block.event", {
         session_id = ctx.session_id,
         block_id   = ctx.block_id,
-        event      = { type = "paste", payload = { text = "> " .. line .. "\n" } },
+        event      = { type = "paste", payload = { text = text } },
       })
       if event_error ~= nil then error(event_error, 0) end
+    end
+
+    -- Start the quote on its own line, below anything already typed.
+    paste("\n")
+    -- One paste per line: agents collapse a larger paste into a placeholder.
+    for _, line in ipairs(lines) do
+      paste("> " .. line .. "\n")
     end
   end,
 }

@@ -19,10 +19,10 @@ rex.action{
     }
     if err ~= nil then error(err, 0) end
     -- The server creates the tab; the app only switches to it when asked.
-    rex.client.queue("session.select", {
-      session_id = ctx.session_id,
-      window_id  = window.window_id,
-    })
+    -- session.select fails when the app reaches this server as a remote host
+    -- (it looks the session up on its own server), so go to the last tab
+    -- instead: new tabs are appended at the end of the session.
+    rex.client.queue("client.tab.goto", { index = -1 })
   end,
 }
 

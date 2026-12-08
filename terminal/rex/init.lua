@@ -7,7 +7,7 @@ rex.action{
   run   = function(ctx)
     local terminal = "com.superlogical.terminal"
     local process = rex.block.call(terminal, "process", { block_id = ctx.block_id })
-    local window, err = rex.session.new_window{
+    local _, err = rex.session.new_window{
       window_label = "lazygit",
       layout = rex.layout.block{
         flavor  = terminal .. ".shell",
@@ -18,10 +18,12 @@ rex.action{
       },
     }
     if err ~= nil then error(err, 0) end
-    -- The server creates the tab; the app only switches to it when asked.
-    -- session.select fails when the app reaches this server as a remote host
-    -- (it looks the session up on its own server), so go to the last tab
-    -- instead: new tabs are appended at the end of the session.
+    -- The server creates the tab; the app only switches to it when asked. The
+    -- app runs the queued action as soon as this function returns, usually
+    -- before it has learned about the new tab, so wait for it to catch up.
+    rex.exec({ "sleep", "0.3" })
+    -- session.select fails when the session is on a remote host, so go to
+    -- the last tab instead: new tabs are appended at the end of the session.
     rex.client.queue("client.tab.goto", { index = -1 })
   end,
 }

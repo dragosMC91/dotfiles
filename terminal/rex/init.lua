@@ -74,6 +74,51 @@ rex.action{
 }
 rex.bind("ctrl+q", "quote_clipboard")
 
+-- Goes to the autogen session, creating it first if it doesn't exist. A
+-- generic example, edit it for your own sessions.
+rex.action{
+  name  = "autogen_workspace",
+  title = "Open AutoGen Workspace",
+  run   = function()
+    local label = "autogen"
+    local listed, list_error = rex.call("session.list")
+    if listed == nil then error(list_error, 0) end
+    for _, session in ipairs(listed.sessions) do
+      if session.label == label then
+        rex.client.queue("session.select", { session_id = session.session_id })
+        return
+      end
+    end
+
+    local function tab(tab_label)
+      return {
+        window_label = tab_label,
+        layout = rex.layout.block{
+          flavor  = "com.superlogical.terminal.shell",
+          options = {
+            cwd = os.getenv("HOME") .. "/Documents/AutoGen-Experiments",
+            -- Typed into the shell, so the tab keeps a prompt afterwards.
+            initial_input = "source .venv/bin/activate\n",
+          },
+        },
+      }
+    end
+    local created, create_error = rex.call("session.create", {
+      label = label,
+      initial_windows = { tab("LiteLLM"), tab("chat"), tab("chat") },
+    })
+    if created == nil then error(create_error, 0) end
+    -- As in lazygit, give the app time to learn about what was just created.
+    rex.exec({ "sleep", "0.3" })
+    -- session.create leaves the last tab active; show the first one.
+    rex.client.queue("session.select", {
+      session_id = created.session_id,
+      window_id  = created.initial_windows[1].window_id,
+    })
+  end,
+}
+rex.bind("ctrl+b>a", "autogen_workspace")
+
 -- tmux (prefix ctrl+b)
 rex.bind("shift+left", "client.tab.previous")
 rex.bind("shift+right", "client.tab.next")

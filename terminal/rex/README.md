@@ -89,6 +89,31 @@ in this repo is a generic example, edit it for your own sessions.
 `rex do autogen_workspace` runs it from a shell. That creates the session, but
 going to it needs **Settings › General › Remote Control** on.
 
+## Codex resume
+
+When Rex restores a session, it restarts Claude Code in the same conversation.
+Codex comes back as a plain shell, because nothing tells Rex its session ID.
+`codex_resume_hook.sh` is a Codex `SessionStart` hook that reports
+`codex resume <session id>` to Rex. It needs `jq`. Register it:
+
+```sh
+jq --arg command "$HOME/Documents/dotfiles/terminal/rex/codex_resume_hook.sh" \
+  '.hooks.SessionStart += [{hooks: [{type: "command", command: $command, timeout: 5}]}]' \
+  ~/.codex/hooks.json > /tmp/hooks.json && cat /tmp/hooks.json > ~/.codex/hooks.json
+```
+
+Codex skips a new hook until you trust it: run `/hooks` in Codex.
+
+Codex runs the hook at the first prompt, not at launch. A Codex that got no
+prompt since it started, or since Rex resumed it, comes back as a shell.
+
+To check, send Codex a prompt and run this from another pane with the Codex
+pane's ID:
+
+```sh
+rex block call -b BLOCK program_resume_records
+```
+
 ## No Rex equivalent
 
 - `adjust-cursor-thickness`, `adjust-cursor-height`

@@ -2,7 +2,31 @@
 
 Matches the Ghostty setup in `../ghostty/config`. Rex's Ghostty migration only
 copies keybinds into `~/.config/rex/init.lua`. Theme and font are app settings,
-so set them by hand.
+stored in macOS preferences under `com.superlogical.rex`.
+
+## App settings
+
+`apply_rex_settings.sh` writes them with `defaults write`. It needs `jq`.
+Restart Rex afterwards.
+
+```sh
+~/Documents/dotfiles/terminal/rex/apply_rex_settings.sh
+```
+
+The two sections below list the same settings for setting them by hand. The
+script skips Blink speed, Improve text contrast, Display P3 and the selection
+colors. They are at Rex's defaults, so Rex stores no key for them.
+
+The script reads the theme from `themes/Dracula Ghostty.rex.json`, which is
+Rex's stored copy of the imported theme. After changing `themes/Dracula Ghostty`,
+import it again by hand and regenerate the JSON from this directory:
+
+```sh
+defaults export com.superlogical.rex - \
+  | plutil -extract 'Workspace\.customThemes' raw -o - - | base64 -d \
+  | jq -cS '.[] | select(.name == "Dracula Ghostty")' \
+  > "themes/Dracula Ghostty.rex.json"
+```
 
 ## Theme
 

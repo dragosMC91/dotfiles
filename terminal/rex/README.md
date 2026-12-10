@@ -79,6 +79,28 @@ All three actions are also in the command palette (`shift+cmd+p`).
   reads the clipboard. Asking the app to copy first needs **Settings › General
   › Remote Control** on, and still gave an empty clipboard.
 
+## Terminal type
+
+Rex has its own terminfo entry, `xterm-rex`. Terminals get `xterm-256color`
+until this runs. Run it once per account, on every machine where a Rex server
+starts shells:
+
+```sh
+rex terminfo setup
+```
+
+It installs the entry in `~/.terminfo`, writes an ssh guard to
+`~/.config/rex/ssh_config` and adds an `Include` for the guard at the top of
+`~/.ssh/config`. A host without the entry can't run vim, tmux or htop under
+`TERM=xterm-rex`, so the guard sends `xterm-256color` to every ssh host not
+recorded as having it. `rex terminfo status` reports what a new terminal gets
+and why. `rex terminfo remove` takes the guard out again.
+
+To use `xterm-rex` on an ssh host, run `rex terminfo host install HOST`. That
+copies the entry there and records the host. A `SetEnv TERM=xterm-256color`
+under `Host *` in `~/.ssh/config` still downgrades recorded hosts, so remove
+it first.
+
 ## Sessions
 
 The `autogen_workspace` action in `init.lua` is the Rex version of

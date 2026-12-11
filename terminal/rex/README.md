@@ -53,7 +53,7 @@ defaults export com.superlogical.rex - \
 ## Keys and actions
 
 `init.lua` is the Rex config. It holds the keybinds migrated from tmux, Herdr
-and Ghostty, plus three custom actions. On a new machine:
+and Ghostty, plus four custom actions. On a new machine:
 
 ```sh
 mkdir -p ~/.config/rex
@@ -67,8 +67,9 @@ ln -s ~/Documents/dotfiles/terminal/rex/init.lua ~/.config/rex/init.lua
 | `ctrl+b g` | `lazygit` | Opens lazygit in a new tab, in the focused pane's directory. Same as `prefix g` in tmux. Needs `lazygit` installed. |
 | `ctrl+q` | `quote_clipboard` | Pastes the clipboard into the pane as a Markdown quote, `> ` on every line, starting on a new line. Copy the text with `cmd+c` first. |
 | `ctrl+b a` | `autogen_workspace` | Goes to the `autogen` session. Creates it first if it doesn't exist, and adds back any of its tabs that were closed. See [Sessions](#sessions). |
+| none | `tokenmaxx` | Shows the terminal that `scripts/tokenmaxx-loop.sh` runs its pings in, in a split beside the focused pane. Run it again to hide the terminal. Closing the pane ends the terminal, and the next run starts a new one. Works only in the `maple` session, which holds it. Run it with `rex do tokenmaxx`. |
 
-All three actions are also in the command palette (`shift+cmd+p`).
+All four actions are also in the command palette (`shift+cmd+p`).
 
 - `ctrl+b` starts a key sequence, so it no longer reaches programs. Press it
   twice to send one. `ctrl+q` doesn't reach programs either.

@@ -170,6 +170,51 @@ rex.action{
 }
 rex.bind("ctrl+b>a", "autogen_workspace")
 
+-- scripts/tokenmaxx-loop.sh runs its pings in a terminal that sits in no tab
+-- of the maple session. This shows that terminal in a split beside the focused
+-- pane, or hides it again. Closing the pane ends the terminal, so this also
+-- starts a new one when there is none.
+rex.action{
+  name  = "tokenmaxx",
+  title = "Show or Hide tokenmaxx",
+  run   = function(ctx)
+    local function call(method, params)
+      local result, call_error = rex.call(method, params)
+      if result == nil then error(call_error, 0) end
+      return result
+    end
+
+    local in_maple = false
+    for _, session in ipairs(call("session.list").sessions) do
+      if session.session_id == ctx.session_id then in_maple = session.label == "maple" end
+    end
+    if not in_maple then error("the tokenmaxx terminal lives in the maple session", 0) end
+
+    local terminal
+    for _, block in ipairs(call("session.list_blocks", { session_id = ctx.session_id }).blocks) do
+      if block.label == "tokenmaxx" then terminal = block end
+    end
+    if terminal == nil then
+      terminal = call("session.new_block", {
+        session_id = ctx.session_id,
+        flavor     = "com.superlogical.terminal.shell",
+        label      = "tokenmaxx",
+        options    = { cwd = os.getenv("HOME") .. "/claude-dump" },
+      })
+    end
+
+    if terminal.placement == "placed" then
+      call("session.detach_block", { session_id = ctx.session_id, block_id = terminal.block_id })
+    else
+      call("session.move_block", {
+        session_id      = ctx.session_id,
+        block_id        = terminal.block_id,
+        anchor_block_id = ctx.block_id,
+      })
+    end
+  end,
+}
+
 -- tmux (prefix ctrl+b)
 rex.bind("shift+left", "client.tab.previous")
 rex.bind("shift+right", "client.tab.next")

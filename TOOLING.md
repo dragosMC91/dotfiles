@@ -178,7 +178,8 @@ recording saved into the folder pops Finder to the front with the clip selected.
 
 ## 9. tokenmaxx loop (`scripts/tokenmaxx-loop.sh`, `plist/*`)
 
-Drives a Claude Code session inside a Rex tab on a timer via `launchd`.
+Drives a Claude Code session on a timer via `launchd`, in a Rex terminal that sits in no tab.
+`rex do tokenmaxx` from a pane in the `maple` session shows or hides that terminal.
 
 ```sh
 # Claude Code CLI

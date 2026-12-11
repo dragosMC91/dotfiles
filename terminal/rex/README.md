@@ -58,7 +58,12 @@ and Ghostty, plus four custom actions. On a new machine:
 ```sh
 mkdir -p ~/.config/rex
 ln -s ~/Documents/dotfiles/terminal/rex/init.lua ~/.config/rex/init.lua
+ln -s ~/Documents/dotfiles/terminal/rex/rexdiff.lua ~/.config/rex/rexdiff.lua
 ```
+
+`init.lua` ends with `require("rexdiff")`, so link `rexdiff.lua` even before
+[rexdiff](#rexdiff) is installed. Until then `shift+cmd+r` reports that
+`rexdiff_toggle` is missing.
 
 `ctrl+b r` reloads it. `rex config check` reports errors in it.
 
@@ -68,8 +73,9 @@ ln -s ~/Documents/dotfiles/terminal/rex/init.lua ~/.config/rex/init.lua
 | `ctrl+q` | `quote_clipboard` | Pastes the clipboard into the pane as a Markdown quote, `> ` on every line, starting on a new line. Copy the text with `cmd+c` first. |
 | `ctrl+b a` | `autogen_workspace` | Goes to the `autogen` session. Creates it first if it doesn't exist, and adds back any of its tabs that were closed. See [Sessions](#sessions). |
 | none | `tokenmaxx` | Shows the terminal that `scripts/tokenmaxx-loop.sh` runs its pings in, in a split beside the focused pane. Run it again to hide the terminal. Closing the pane ends the terminal, and the next run starts a new one. Works only in the `maple` session, which holds it. Run it with `rex do tokenmaxx`. |
+| `shift+cmd+r` | `rexdiff_toggle` | Opens rexdiff beside the focused agent pane, or closes it. See [rexdiff](#rexdiff). |
 
-All four actions are also in the command palette (`shift+cmd+p`).
+All five actions are also in the command palette (`shift+cmd+p`).
 
 - `ctrl+b` starts a key sequence, so it no longer reaches programs. Press it
   twice to send one. `ctrl+q` doesn't reach programs either.
@@ -137,6 +143,121 @@ pane's ID:
 ```sh
 rex block call -b BLOCK program_resume_records
 ```
+
+## rexdiff
+
+[rexdiff](https://github.com/rednafi/rexdiff) shows an agent's changes in a
+pane beside it and pastes review comments into the agent's input.
+`shift+cmd+r` opens and closes it. `?` inside it lists its keys.
+
+I build it from source at a commit I reviewed, and it never updates itself.
+Don't install it with brew. The cask ships a prebuilt binary and strips the
+quarantine flag.
+
+The reviewed commit is `bc5640bf5a369a37a494cc35bd70ca43982f675b` (`v0.5.3`
+plus a dependency bump), reviewed on 2026-12-11.
+
+### Set up
+
+Needs Go at the version in rexdiff's `go.mod` or newer, and `git`. Link
+`rexdiff.lua` first, as in [Keys and actions](#keys-and-actions).
+
+```sh
+git clone git@github.com:rednafi/rexdiff.git ~/Documents/rexdiff
+cd ~/Documents/rexdiff
+export GOTOOLCHAIN=local
+git checkout --detach bc5640bf5a369a37a494cc35bd70ca43982f675b &&
+  go mod download && go mod verify &&
+  CGO_ENABLED=0 GOPROXY=off \
+    go build -trimpath -buildvcs=false -o ~/.local/bin/rexdiff ./cmd/rexdiff &&
+  ~/.local/bin/rexdiff install
+```
+
+- `GOTOOLCHAIN=local` stops Go from downloading another toolchain. If a
+  command asks for a newer Go, update Go by hand.
+- `go mod download` checks each module against `go.sum`. `go mod verify`
+  checks that the cached copies have not changed since.
+- `GOPROXY=off` makes the build fail if it would fetch anything else.
+- `-buildvcs=false` leaves the binary without a version. A binary without a
+  version skips the GitHub release check and the `U` self-update.
+  `rexdiff -version` prints `(devel)`.
+
+`rexdiff install` writes `~/.config/rex/rexdiff_toggle.lua` and reloads the
+Rex config. That file holds the binary's absolute path, so it isn't in this
+repo. The command keeps the linked `rexdiff.lua` and the `require("rexdiff")`
+line that `init.lua` already has.
+
+### Settings
+
+`rexdiff.lua` holds the settings. Run `rex config reload` after a change.
+
+rexdiff has no setting for the size of its split. `rexdiff_toggle.lua` opens
+the split, and rexdiff overwrites that file. So `rexdiff.lua` wraps
+`rex.session.new_split` and resizes the split when its pane is labelled
+`rexdiff`. The ratio is the share the agent's pane keeps, so `0.25` gives
+rexdiff 75%.
+
+The wrapper resizes 0.3 seconds after the split opens. The Rex app sets a new
+split to half and half when it first draws it, whatever ratio the split was
+made with. If the split stays at half, raise that delay.
+
+### Update
+
+`NEW` is the tag or commit to move to.
+
+```sh
+cd ~/Documents/rexdiff
+git fetch --tags
+git log --oneline HEAD..NEW
+git diff HEAD..NEW -- . ':!*_test.go' ':!test' ':!.asset'
+```
+
+Read the diff before building. Start with the paths that run programs, write
+files or use the network: `cmd/rexdiff/`, `update/`, `rex/`, `vcs/`,
+`internal/proc/`, `internal/clipboard/`, `tui/editor.go`, `tui/resume.go`.
+Read every new dependency in `go.mod`.
+
+```sh
+export GOTOOLCHAIN=local
+git checkout --detach NEW &&
+  go mod download && go mod verify &&
+  CGO_ENABLED=0 GOPROXY=off \
+    go build -trimpath -buildvcs=false -o ~/.local/bin/rexdiff ./cmd/rexdiff
+```
+
+Then update the reviewed commit and its date at the top of this section, and
+the checkout line in [Set up](#set-up).
+
+There is no need to run `rexdiff install` again. At its next start rexdiff
+rewrites `rexdiff_toggle.lua` if its Lua changed. If the split is back to
+about half, first raise the delay in `rexdiff.lua`. If that doesn't help, the
+new `cmd/rexdiff/rexdiff_toggle.lua` no longer labels its pane `rexdiff` or no
+longer calls `rex.session.new_split`, and the wrapper needs the same change.
+
+For known vulnerabilities in the dependencies:
+
+```sh
+go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+```
+
+### Known gaps at the reviewed commit
+
+- Rendered Markdown can pass some terminal escape sequences through. Keep
+  `markdown_view` at `source`, don't press `m` on a `.md` file you don't
+  trust, and stay off the PR tab (`3`) on repos where strangers can comment.
+- rexdiff runs `git add -A` against a private index. That stores untracked,
+  non-ignored files as loose objects in `.git/objects` and keeps two refs
+  under `refs/worktree/rexdiff/`. A normal push sends neither.
+
+### Remove
+
+```sh
+rexdiff uninstall && rm ~/.local/bin/rexdiff
+```
+
+`rexdiff uninstall` deletes the `rexdiff.lua` link and `rexdiff_toggle.lua`.
+It also deletes the `require("rexdiff")` line from `init.lua`, which is a
+change to this repo.
 
 ## No Rex equivalent
 

@@ -249,4 +249,4 @@ rex.bind("shift+down", "session.next")
 -- Ghostty
 rex.bind("alt+cmd+left", "client.tab.previous")
 rex.bind("alt+cmd+right", "client.tab.next")
-rex.bind("shift+cmd+r", "client.config.reload")
+require("rexdiff")

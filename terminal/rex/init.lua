@@ -131,8 +131,8 @@ rex.action{
           }
         end
       else
-        -- The session exists: add the tabs it no longer has, at the end and
-        -- without switching to them.
+        -- The session exists: add the tabs it no longer has, without switching
+        -- to them, then put the tabs back in the order listed above.
         -- session.view only answers for a session this connection is attached
         -- to, which it isn't when run with "rex do" or from another session.
         local view = rex.call("session.view", { session_id = session_id })
@@ -141,16 +141,17 @@ rex.action{
           if attached == nil then error(attach_error, 0) end
           view = attached.view
         end
-        -- Tabs are matched by label, and counted because two can share one.
+        -- Tabs are matched by label, in tab order, because two can share one.
         local open = {}
         for _, window in ipairs(view.windows or {}) do
-          open[window.label] = (open[window.label] or 0) + 1
+          open[window.label] = open[window.label] or {}
+          table.insert(open[window.label], window.window_id)
         end
+        local ordered = {}
         for _, wanted in ipairs(session.tabs) do
           local label = wanted.window_label
-          if (open[label] or 0) > 0 then
-            open[label] = open[label] - 1
-          else
+          local window_id = table.remove(open[label] or {}, 1)
+          if window_id == nil then
             local added, add_error = rex.call("session.new_window", {
               session_id   = session_id,
               window_label = label,
@@ -158,7 +159,24 @@ rex.action{
               focus        = false,
             })
             if added == nil then error(add_error, 0) end
+            window_id = added.window_id
             created_any = true
+          end
+          table.insert(ordered, window_id)
+        end
+        -- Walk the list backwards, putting each tab in front of the current
+        -- first one, so the listed tabs lead in list order and unlisted tabs
+        -- follow them.
+        local first = view.windows[1].window_id
+        for i = #ordered, 1, -1 do
+          if ordered[i] ~= first then
+            local moved, move_error = rex.call("session.move_window", {
+              session_id       = session_id,
+              window_id        = ordered[i],
+              before_window_id = first,
+            })
+            if moved == nil then error(move_error, 0) end
+            first = ordered[i]
           end
         end
       end

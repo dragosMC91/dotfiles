@@ -74,47 +74,98 @@ rex.action{
 }
 rex.bind("ctrl+q", "quote_clipboard")
 
--- Goes to the autogen session, creating it first if it doesn't exist. A
--- generic example, edit it for your own sessions.
+-- Creates the sessions listed below that don't exist yet, adds back any of
+-- their tabs that were closed, then goes to the first one. A generic example,
+-- edit it for your own sessions.
 rex.action{
   name  = "autogen_workspace",
   title = "Open AutoGen Workspace",
   run   = function()
-    local label = "autogen"
-    local listed, list_error = rex.call("session.list")
-    if listed == nil then error(list_error, 0) end
-    for _, session in ipairs(listed.sessions) do
-      if session.label == label then
-        rex.client.queue("session.select", { session_id = session.session_id })
-        return
-      end
-    end
+    local home = os.getenv("HOME")
 
-    local function tab(tab_label)
+    -- input is typed into the shell, so the tab keeps a prompt afterwards.
+    local function tab(tab_label, cwd, input)
       return {
         window_label = tab_label,
         layout = rex.layout.block{
           flavor  = "com.superlogical.terminal.shell",
-          options = {
-            cwd = os.getenv("HOME") .. "/Documents/AutoGen-Experiments",
-            -- Typed into the shell, so the tab keeps a prompt afterwards.
-            initial_input = "source .venv/bin/activate\n",
-          },
+          options = { cwd = cwd, initial_input = input },
         },
       }
     end
-    local created, create_error = rex.call("session.create", {
-      label = label,
-      initial_windows = { tab("LiteLLM"), tab("chat"), tab("chat") },
-    })
-    if created == nil then error(create_error, 0) end
+
+    local autogen = home .. "/Documents/AutoGen-Experiments"
+    local venv    = "source .venv/bin/activate\n"
+    local sessions = {
+      { label = "autogen", tabs = {
+        tab("LiteLLM", autogen, venv),
+        tab("chat",    autogen, venv),
+        tab("chat",    autogen, venv),
+      } },
+    }
+
+    local listed, list_error = rex.call("session.list")
+    if listed == nil then error(list_error, 0) end
+    local existing = {}
+    for _, session in ipairs(listed.sessions) do
+      existing[session.label] = session.session_id
+    end
+
+    -- Where to go afterwards: the first session, on its first tab if new.
+    local target = { session_id = existing[sessions[1].label] }
+    local created_any = false
+    for index, session in ipairs(sessions) do
+      local session_id = existing[session.label]
+      if session_id == nil then
+        local created, create_error = rex.call("session.create", {
+          label = session.label,
+          initial_windows = session.tabs,
+        })
+        if created == nil then error(create_error, 0) end
+        created_any = true
+        if index == 1 then
+          -- session.create leaves the last tab active; show the first one.
+          target = {
+            session_id = created.session_id,
+            window_id  = created.initial_windows[1].window_id,
+          }
+        end
+      else
+        -- The session exists: add the tabs it no longer has, at the end and
+        -- without switching to them.
+        -- session.view only answers for a session this connection is attached
+        -- to, which it isn't when run with "rex do" or from another session.
+        local view = rex.call("session.view", { session_id = session_id })
+        if view == nil then
+          local attached, attach_error = rex.call("session.attach", { session_id = session_id })
+          if attached == nil then error(attach_error, 0) end
+          view = attached.view
+        end
+        -- Tabs are matched by label, and counted because two can share one.
+        local open = {}
+        for _, window in ipairs(view.windows or {}) do
+          open[window.label] = (open[window.label] or 0) + 1
+        end
+        for _, wanted in ipairs(session.tabs) do
+          local label = wanted.window_label
+          if (open[label] or 0) > 0 then
+            open[label] = open[label] - 1
+          else
+            local added, add_error = rex.call("session.new_window", {
+              session_id   = session_id,
+              window_label = label,
+              layout       = wanted.layout,
+              focus        = false,
+            })
+            if added == nil then error(add_error, 0) end
+            created_any = true
+          end
+        end
+      end
+    end
     -- As in lazygit, give the app time to learn about what was just created.
-    rex.exec({ "sleep", "0.3" })
-    -- session.create leaves the last tab active; show the first one.
-    rex.client.queue("session.select", {
-      session_id = created.session_id,
-      window_id  = created.initial_windows[1].window_id,
-    })
+    if created_any then rex.exec({ "sleep", "0.3" }) end
+    rex.client.queue("session.select", target)
   end,
 }
 rex.bind("ctrl+b>a", "autogen_workspace")

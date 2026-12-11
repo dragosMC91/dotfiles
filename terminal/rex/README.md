@@ -66,7 +66,7 @@ ln -s ~/Documents/dotfiles/terminal/rex/init.lua ~/.config/rex/init.lua
 | --- | --- | --- |
 | `ctrl+b g` | `lazygit` | Opens lazygit in a new tab, in the focused pane's directory. Same as `prefix g` in tmux. Needs `lazygit` installed. |
 | `ctrl+q` | `quote_clipboard` | Pastes the clipboard into the pane as a Markdown quote, `> ` on every line, starting on a new line. Copy the text with `cmd+c` first. |
-| `ctrl+b a` | `autogen_workspace` | Goes to the `autogen` session. Creates it first if it doesn't exist. See [Sessions](#sessions). |
+| `ctrl+b a` | `autogen_workspace` | Goes to the `autogen` session. Creates it first if it doesn't exist, and adds back any of its tabs that were closed. See [Sessions](#sessions). |
 
 All three actions are also in the command palette (`shift+cmd+p`).
 
@@ -105,8 +105,9 @@ it first.
 
 The `autogen_workspace` action in `init.lua` is the Rex version of
 `tmux/scripts/start_tmux.sh`: the same session, tabs, working directory and
-setup commands. If the session already exists, the action goes to it. The one
-in this repo is a generic example, edit it for your own sessions.
+setup commands. If the session already exists, the action adds back any of its
+tabs that were closed and goes to it. The one in this repo is a generic
+example, edit it for your own sessions.
 
 `rex do autogen_workspace` runs it from a shell. That creates the session, but
 going to it needs **Settings › General › Remote Control** on.

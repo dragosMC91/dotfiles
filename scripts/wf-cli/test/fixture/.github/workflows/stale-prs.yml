@@ -1,0 +1,15 @@
+name: Close stale pull requests
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Only list the pull requests it would close.
+        type: boolean
+        default: false
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo stale

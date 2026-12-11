@@ -1,0 +1,39 @@
+name: Run browser tests
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Runner label for the test jobs.
+        type: string
+        default: small-runner
+      target:
+        description: Which tests to run.
+        type: choice
+        options:
+          - unit
+          - browser
+          - all
+        default: all
+      run_options:
+        description: |
+          JSON settings for the test run.
+          wf-cli show prints only the first line.
+        type: string
+        default: |
+          {
+            "path_filter": "",
+            "verbose": "false",
+            "labels": "CI SMOKE"
+          }
+      save_timings:
+        description: Record timings.
+        type: boolean
+        default: false
+      retry_run_id:
+        description: Run again only what failed in this run.
+        type: string
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo test

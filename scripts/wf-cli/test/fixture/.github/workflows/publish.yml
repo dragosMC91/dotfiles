@@ -1,0 +1,13 @@
+name: Publish packages
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish.
+        type: string
+        required: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo publish

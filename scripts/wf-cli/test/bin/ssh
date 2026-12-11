@@ -1,0 +1,3 @@
+#!/bin/bash
+# Fake `ssh -G <host>`: maps the alias github.com-work to github.com, like a Host entry in ~/.ssh/config.
+[[ $1 == -G ]] && echo "hostname ${2/#github.com-work/github.com}"

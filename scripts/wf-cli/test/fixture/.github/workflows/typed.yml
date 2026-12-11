@@ -1,0 +1,13 @@
+name: Typed params
+on:
+  workflow_dispatch:
+    inputs:
+      params:
+        description: JSON with non-string values.
+        type: string
+        default: '{"retries": 3, "debug": false, "tags": ["a"], "label": "x"}'
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo typed

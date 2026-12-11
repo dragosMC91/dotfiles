@@ -1,0 +1,17 @@
+#!/bin/bash
+# Fake gh: logs its args to $FAKE_GH_LOG and prints the run URL, as gh 2.102 does when stdout isn't a TTY.
+printf '%s\0' "$@" > "${FAKE_GH_LOG:-/dev/null}"
+if [[ $1 == run && $2 == list ]]; then
+  printf '%s\n' '[{"databaseId":1,"workflowName":"Run browser tests","displayTitle":"Run browser tests","status":"in_progress","conclusion":"","event":"workflow_dispatch","createdAt":"2026-01-01T00:00:00Z","startedAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:01:00Z","url":"https://github.com/example/repo/actions/runs/1"},{"databaseId":2,"workflowName":"Deploy staging","displayTitle":"Deploy staging","status":"completed","conclusion":"failure","event":"push","createdAt":"2026-01-01T00:00:00Z","startedAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:05:30Z","url":"https://github.com/example/repo/actions/runs/2"}]'
+  exit 0
+fi
+if [[ $1 == run && $2 == view ]]; then
+  [[ $3 == 404 ]] && { echo "could not find any workflow run with ID: 404" >&2; exit 1; }
+  printf '{"databaseId":%s,"workflowName":"Run browser tests","displayTitle":"Run browser tests","status":"completed","conclusion":"success","event":"workflow_dispatch","createdAt":"2026-01-01T00:00:00Z","startedAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:02:00Z","url":"https://github.com/example/repo/actions/runs/%s"}\n' "$3" "$3"
+  exit 0
+fi
+case "$FAKE_GH_MODE" in
+  fail) echo "could not create workflow dispatch event: HTTP 422: Unexpected inputs provided: [\"foo\"]" >&2; exit 1 ;;
+  nourl) exit 0 ;;
+esac
+echo "https://github.com/example/repo/actions/runs/1"

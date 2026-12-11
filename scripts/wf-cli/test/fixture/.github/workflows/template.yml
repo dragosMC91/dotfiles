@@ -1,0 +1,12 @@
+# Reusable only: workflow_call, no workflow_dispatch.
+name: Test template
+on:
+  workflow_call:
+    inputs:
+      suite:
+        type: string
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo template

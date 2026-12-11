@@ -1,0 +1,10 @@
+#!/usr/bin/env -S uv run --script --quiet
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pyyaml==6.0.3", "textual==8.2.8"]
+# ///
+"""wf-ci entry point. Python looks for ci_tui.py, wf.py and wf_tui.py next to the real file, also through a symlink."""
+
+from ci_tui import main
+
+main()

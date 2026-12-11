@@ -1,0 +1,17 @@
+name: Dump a snapshot
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        type: choice
+        options:
+          - dev
+          - staging
+      batch-size:
+        type: number
+        default: 4
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo dump

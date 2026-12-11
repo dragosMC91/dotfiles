@@ -178,14 +178,14 @@ recording saved into the folder pops Finder to the front with the clip selected.
 
 ## 9. tokenmaxx loop (`scripts/tokenmaxx-loop.sh`, `plist/*`)
 
-Drives a Claude Code session inside tmux on a timer via `launchd`.
+Drives a Claude Code session inside a Rex tab on a timer via `launchd`.
 
 ```sh
 # Claude Code CLI
 brew install --cask claude-code    # or: npm install -g @anthropic-ai/claude-code
 ```
 
-Requires **tmux** (§4) and an authenticated `claude` login. Managed with `launchctl` — see `plist/tokenmaxx.md`.
+Requires **Rex**, `jq` and an authenticated `claude` login. Managed with `launchctl` — see `plist/tokenmaxx.md`.
 
 ## 10. Automator quick action (`scripts/sanitize_and_open.*`)
 
@@ -240,7 +240,7 @@ The installed items need:
 - **tmux config** — `tmux` (and `lazygit` for `prefix + g`).
 - **process_path.sh** — `python3`, an editor CLI (§5) and `SANITIZE_E2E_PATH` (§4). Only code files open.
 - **wf-cli** — `uv`, `git`, `gh` and `zsh` (see `scripts/wf-cli.md`). The `env -S` shebang needs coreutils 8.30+.
-- **tokenmaxx** — `tmux` and an authenticated `claude`. There is no LaunchAgent on Linux, so nothing starts the loop.
+- **tokenmaxx** — Rex, `jq` and an authenticated `claude`. There is no LaunchAgent on Linux, so nothing starts the loop.
 
 Mouse DPI (Logitech G502 X via Piper, incl. the `ratbagd` commands) — see `linux/g502x-piper.md`.
 

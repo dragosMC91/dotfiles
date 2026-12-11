@@ -5,11 +5,11 @@
 # within 5min after the mac wakes if the interval elapsed while it was asleep.
 # Managed by ~/Library/LaunchAgents/com.dragos.tokenmaxx.plist
 
-# script assumes a tmux session called "claude" is running with a window called "tokenmaxx"
-# if not, you can start it with `tmux new-session -d -s claude -c "$TARGET_DIR"`
-# and then rename the window to "tokenmaxx" with `tmux rename-window -t claude:1 'tokenmaxx'`
+# script assumes a Rex session called "claude" is running with a tab called "tokenmaxx"
+# if not, you can start it with `rex new claude --window tokenmaxx -c "$TARGET_DIR"`
 # make sure to update the dump directory to your own before running the script
-TARGET="claude:tokenmaxx"
+SESSION="claude"
+TAB="tokenmaxx"
 DUMP_DIR="~/.claude/projects/-Users-dragoscampean-claude-dump/"
 
 # prompts are built as random template + random topic; keep them short-answer and
@@ -40,40 +40,54 @@ TOPICS=(
   "mushrooms" "Morse code" "penguins" "the Moon landing" "compound interest"
 )
 
-# prints a shell-escaped random prompt, safe to type into the tmux pane
+# prints a shell-escaped random prompt, safe to type into the Rex tab
 random_prompt() {
   local template="${TEMPLATES[RANDOM % ${#TEMPLATES[@]}]}"
   local topic="${TOPICS[RANDOM % ${#TOPICS[@]}]}"
   printf '%q' "$(printf "$template" "$topic")"
 }
 
+# --autostart=false: wait for Rex to be started instead of starting its server from here
+rex_tab() { rex --autostart=false "$@" -s "$SESSION" -w "$TAB"; }
+
+tab_exists() {
+  rex --autostart=false window ls -s "$SESSION" --json 2>/dev/null |
+    jq -e --arg tab "$TAB" 'any(.windows[]; .label == $tab)' >/dev/null
+}
+
+# types a command into the tab and presses Enter (ctrl+u clears the prompt line first)
+run_in_tab() {
+  rex_tab send-key ctrl+u
+  rex_tab send --submit "$1"
+}
+
 run_cycle() {
   # just for manual debugging purposes
-  tmux send-keys -t "$TARGET" C-c C-c C-c
-  tmux send-keys -t "$TARGET" C-u 'date' Enter
+  rex_tab send-key ctrl+c ctrl+c ctrl+c
+  run_in_tab 'date'
 
-  # 1. start claude (C-u clears the prompt line first)
-  tmux send-keys -t "$TARGET" C-u "claude --model claude-haiku-5-5 --effort low $(random_prompt)" Enter
+  # 1. start claude
+  run_in_tab "claude --model claude-haiku-5-5 --effort low $(random_prompt)"
 
 
   # 2. ~1 minute later, interrupt twice
   sleep 60
-  tmux send-keys -t "$TARGET" C-c C-c
+  rex_tab send-key ctrl+c ctrl+c
 
   # 3. soon after, clean up the dump
   sleep 5
-  tmux send-keys -t "$TARGET" C-u "rm -rf $DUMP_DIR" Enter
+  run_in_tab "rm -rf $DUMP_DIR"
 
   # 4. ping codex non-interactively; exits on its own, --ephemeral leaves no session files
-  tmux send-keys -t "$TARGET" C-u "codex exec --ephemeral --skip-git-repo-check -s read-only -m gpt-6-luna -c model_reasoning_effort=low $(random_prompt)" Enter
+  run_in_tab "codex exec --ephemeral --skip-git-repo-check -s read-only -m gpt-6-luna -c model_reasoning_effort=low $(random_prompt)"
 }
 
 next=0  # 0 => run immediately on first start
 while true; do
   now=$(date +%s)
-  # wait for the tmux target (e.g. at login, before tmux is started) instead of
+  # wait for the Rex tab (e.g. at login, before Rex is started) instead of
   # firing into nothing and then sleeping 30min-1h
-  if [ "$now" -ge "$next" ] && tmux has-session -t "$TARGET" 2>/dev/null; then
+  if [ "$now" -ge "$next" ] && tab_exists; then
     run_cycle
     # schedule the next run a random 30min (1800s) to 1h (3600s) from now
     next=$(( $(date +%s) + 1800 + RANDOM % 1801 ))

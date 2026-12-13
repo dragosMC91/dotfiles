@@ -184,6 +184,45 @@ All five units are `enabled`. Active on KDE Wayland: `toshy-config`, `toshy-kwin
 `toshy-session-monitor`. The `toshy-cosmic-dbus` and `toshy-wlroots-dbus` units stay dead
 unless you're on those compositors.
 
+## Known shortcoming: added input latency (matters in games)
+
+Found **2026-12-13** while tuning this PC for gaming. Left as is on purpose; this is a note, not a fix.
+
+Toshy's keymapper (`xwaykeyz`) grabs every keyboard device, including the keyboard interface of the
+G502 X, and re-emits each key event through a virtual keyboard. It sleeps around every event it
+emits, and those sleeps block its single event loop:
+
+| Output path | Used for | Sleep before + after each key event |
+| --- | --- | --- |
+| `send_key_action_fast` | ordinary keys passed through unchanged | 1 ms + 1 ms (hard minimum in `xwaykeyz/output.py`, `_THROTTLE_MIN_*_MS`) |
+| `send_key_action` | remapped shortcuts and modifier presses/releases | 9 ms + 13 ms (the minimum plus `throttle_delays` in `toshy_config.py`) |
+
+- `throttle_delays(key_pre_delay_ms = 8, key_post_delay_ms = 12)` is Toshy's shipped default, not
+  something I changed. The config comment says the delays are "often needed for Wayland".
+- So a plain key press arrives about 2 ms late, and a key event that goes through a remap or is a
+  modifier (Ctrl, Alt, Shift, Super: often crouch, sprint, push-to-talk) can arrive about 20 ms
+  late. Because the sleeps block, fast input queues up behind them.
+- These numbers are read from the code. The end-to-end delay in a game was not measured.
+- Mouse movement and mouse buttons are not affected, only key events.
+- Modifier remapping also stays active in games: physical Ctrl is Super in GUI apps, so a game sees
+  the remapped key, and binds set while Toshy runs are tied to that.
+
+If it ever bothers me in a game:
+
+```sh
+toshy-config-stop     # keymapper off; keys are physical again (rebind anything that moved)
+toshy-config-start    # back on
+```
+
+Or per game, in Steam's launch options (not tested on this machine):
+
+```
+toshy-config-stop; game-performance %command%; toshy-config-start
+```
+
+Lowering `throttle_delays` instead is possible, but a comment in `xwaykeyz/output.py` says zero
+delays between key events "causes too many problems" and may be behind stuck-key issues.
+
 ## Reinstalling on a new distro
 
 ```sh

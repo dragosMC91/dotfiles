@@ -105,6 +105,12 @@ and downloads the MesloLGS NF font. Install Cursor first; the CLI is called from
 doesn't need to be on `PATH`. The files are copied, not symlinked, so settings changed in Cursor's UI
 don't flow back here: copy them back by hand, without machine-specific entries such as `remote.SSH.*` hosts.
 
+`settings.json` turns on Cursor's built-in git blame, so no blame extension is needed. The status bar shows
+the author and age of the current line, and the line itself gets a grey author, age and commit subject at its end.
+Blame shows nothing on lines with uncommitted changes. Toggle either one from the command palette with
+"Git: Toggle Git Blame Editor Decoration" or "Git: Toggle Git Blame Status Bar Item". For a whole file's history,
+open the Timeline panel at the bottom of the Explorer sidebar.
+
 `settings.json` also includes a `files.watcherExclude` list (caches, virtualenvs, agent worktrees) that cuts
 Cursor's file-watching work in large repos.
 
@@ -113,6 +119,8 @@ A few things live in Cursor's app state rather than in files, so set them by han
 - **Appearance:** theme **Cursor Dark** (the editor theme, Default Dark Modern, comes from `settings.json`).
 - **General:** Privacy Mode on.
 - **Layout:** Agents layout with the agents list on the right; bottom panel hidden (`Cmd+J`).
+- **Status bar:** right-click it and uncheck the three "AI Code Tracking" items. A full status bar cuts off
+  other items, the git blame one included.
 
 ## 6. Node.js — for `scripts/sanitize_and_open.js`
 

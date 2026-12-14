@@ -89,5 +89,9 @@
     "[yaml]": {
         "diffEditor.ignoreTrimWhitespace": false
     },
-    "yaml.disableSchemaDetection": []
+    "yaml.disableSchemaDetection": [],
+    "git.blame.statusBarItem.enabled": true,
+    "git.blame.statusBarItem.template": "${authorName}, ${authorDateAgo}",
+    "git.blame.editorDecoration.enabled": true,
+    "git.blame.editorDecoration.template": "${authorName}, ${authorDateAgo} • ${subject}"
 }

@@ -10,4 +10,3 @@ redhat.vscode-yaml
 robole.file-bunny
 shd101wyy.markdown-preview-enhanced
 streetsidesoftware.code-spell-checker
-waderyan.gitblame

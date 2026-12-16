@@ -7,7 +7,7 @@ Worked out **2026-10-31** on CachyOS (Limine, KDE Plasma Wayland), board BIOS `5
 
 ## TL;DR
 
-The working setup is **CSM Disabled, Above 4G Decoding Enabled, Re-Size BAR Enabled, Fast Boot
+The working setup is **CSM Disabled, Above 4G Decoding Enabled, Re-Size BAR Auto, Fast Boot
 Disabled**. With it, CachyOS boots normally through Limine and the GPU exposes its full 16 GB to the
 CPU (Resizable BAR), up from 256 MB.
 
@@ -20,7 +20,7 @@ proven.
 | --- | --- |
 | Motherboard | ASUS TUF GAMING X570-PLUS, BIOS 5013 (Mar 2024) |
 | GPU | ASUS TUF RX 6800 Gaming OC, 16 GB, firmware 115-D414S00-101 (Nov 2020), BIOS switch on P |
-| CPU | AMD Ryzen 9 3900X (Zen 2) |
+| CPU | AMD Ryzen 7 5800X3D (Zen 3) since 2026-12-16, a Ryzen 9 3900X (Zen 2) before that |
 | Boot | CachyOS via Limine, pure UEFI (`\EFI\LIMINE\LIMINE_X64.EFI`), Secure Boot off |
 | Displays | Dell U2718Q on DisplayPort (main), small sensor panel on HDMI inside the case |
 
@@ -36,7 +36,7 @@ and Re-Size BAR while CSM is on.
 3. With CSM on, the board starts the GPU from its legacy firmware. The kernel logged
    `Video device with shadowed ROM` and `Fetched VBIOS from ROM BAR`.
 4. The board also set up no address space above 4 GB, so the 16 GB BAR had nowhere to go. The
-   kernel logged `BAR=256M`, even though Above 4G Decoding and Re-Size BAR both showed Enabled.
+   kernel logged `BAR=256M`, even though Above 4G Decoding and Re-Size BAR were both switched on.
 5. Fast Boot was then disabled, but on its own that didn't help: the next boot still showed
    `BAR=256M` with CSM on.
 6. CSM was disabled again with Fast Boot already off. The board booted without the VGA warning,
@@ -47,6 +47,15 @@ This also settles an earlier question: the card's firmware **does** include a UE
 checks suggested it might be missing, but they could only see the partial copy that CSM leaves in
 memory.
 
+## It came back after a CPU swap
+
+On **2026-12-16** the 3900X was replaced with a Ryzen 7 5800X3D. On the first boots the VGA warning
+was back and the board had switched Launch CSM to Enabled. The memory and fan settings were at
+their defaults too, so the swap appears to have reset the BIOS.
+
+Re-applying the winning setup fixed it: CachyOS booted and the kernel logged `BAR=16384M`. The whole
+table was applied in one save, so this still doesn't prove that Fast Boot is the cause.
+
 ## The winning setup
 
 Press Del at power-on, then F7 for Advanced Mode.
@@ -55,7 +64,7 @@ Press Del at power-on, then F7 for Advanced Mode.
 | --- | --- | --- |
 | Boot → CSM → Launch CSM | **Disabled** | Required for Resizable BAR; also gives a pure UEFI boot |
 | Advanced → PCI Subsystem Settings → Above 4G Decoding | **Enabled** | Lets the board place the GPU's memory above 4 GB |
-| Advanced → PCI Subsystem Settings → Re-Size BAR Support | **Enabled** | Exposes the full 16 GB to the CPU |
+| Advanced → PCI Subsystem Settings → Re-Size BAR Support | **Auto** | Exposes the full 16 GB to the CPU. The only choices are Auto and Disabled, and Auto turns it on |
 | Boot → Boot Configuration → Fast Boot | **Disabled** | Gives the GPU and monitors time to initialise; the likely fix for the VGA warning |
 | Boot → Boot Option Priorities → #1 | **Limine** | The only boot entry needed; it's UEFI |
 | Secure Boot | Off (OS Type: Other OS) | CachyOS isn't signed for Secure Boot |
@@ -94,4 +103,4 @@ BAR costs only a few percent in some games.
 4. **No picture at all and can't reach the BIOS:** power off and short the CLRTC jumper (see the
    board manual) to reset the BIOS to defaults. Then re-apply the table above.
 
-After any BIOS update, re-apply the table above, because updates reset all settings.
+After any BIOS update or CPU swap, re-apply the table above, because both reset all settings.

@@ -256,3 +256,5 @@ Mouse DPI (Logitech G502 X via Piper, incl. the `ratbagd` commands) — see `lin
 BIOS setup for booting CachyOS with Resizable BAR (CSM, Above 4G, Fast Boot on the ASUS TUF X570-PLUS) — see `linux/bios-csm-resizable-bar.md`.
 
 Power profiles, the `game-performance` Steam launch option and rebuilding the boot image after a CPU swap (Ryzen 7 5800X3D) — see `linux/cpu-5800x3d.md`.
+
+Curve Optimizer undervolt test plan for the 5800X3D, with its per-core mprime and burst scripts (not applied, kept for later) — open `linux/cpu-5800x3d-undervolt-plan.html` in a browser.
